@@ -4,7 +4,6 @@ const userSchema = new mongoose.Schema(
     {
         firstName: { type: String, required: true, trim: true, maxlength: 50 },
         lastName: { type: String, required: true, trim: true, maxlength: 50 },
-        // lowercase + unique : "Alice@x.fr" et "alice@x.fr" sont le même compte
         email: { type: String, required: true, unique: true, lowercase: true, trim: true },
         passwordHash: { type: String, required: true },
         role: { type: String, enum: ['user', 'organizer'], required: true, immutable: true },
@@ -15,7 +14,6 @@ const userSchema = new mongoose.Schema(
 
 export const User = mongoose.model('User', userSchema)
 
-// Seule vue autorisée vers l'extérieur : jamais de passwordHash.
 export function serializeUser(user) {
     return {
         id: String(user._id),

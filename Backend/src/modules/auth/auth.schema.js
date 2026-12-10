@@ -1,8 +1,5 @@
 import Joi from 'joi'
 
-// Le corps JSON n'est pas converti (voir validate.js), mais pour les textes on veut
-// quand même nettoyer les espaces et mettre l'e-mail en minuscules : prefs({ convert: true })
-// ne s'applique qu'à ces champs et Joi ne transforme jamais un nombre en texte.
 const name = Joi.string().trim().min(1).max(50).prefs({ convert: true })
 const email = Joi.string()
     .trim()

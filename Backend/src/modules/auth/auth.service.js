@@ -31,11 +31,11 @@ export async function checkCredentials(email, password) {
 }
 
 export const signAccessToken = (user) =>
-    jwt.sign({ type: 'access', role: user.role }, config.jwtAccessSecret, {
-        subject: String(user._id),
-        expiresIn: ACCESS_TTL,
-        algorithm: 'HS256',
-    })
+    jwt.sign(
+        { type: 'access', role: user.role, ...(user.organizationName && { org: user.organizationName }) },
+        config.jwtAccessSecret,
+        { subject: String(user._id), expiresIn: ACCESS_TTL, algorithm: 'HS256' },
+    )
 
 export const signRefreshToken = (user) =>
     jwt.sign({ type: 'refresh' }, config.jwtRefreshSecret, {

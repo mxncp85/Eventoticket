@@ -15,7 +15,7 @@ export async function authenticate(ctx, next) {
             headers: { 'WWW-Authenticate': 'Bearer error="invalid_token"' },
         })
     }
-    ctx.state.auth = { userId: payload.sub, role: payload.role }
+    ctx.state.auth = { userId: payload.sub, role: payload.role, organizationName: payload.org }
     await next()
 }
 
