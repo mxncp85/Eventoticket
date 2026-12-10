@@ -1,0 +1,6 @@
+node_modules
+.quasar
+dist
+.env
+.env.*
+npm-debug.log
