@@ -10,13 +10,9 @@ import { errorHandler } from './middlewares/error-handler.js'
 
 export const app = new Koa()
 
-// À ajouter en premier : votre gestionnaire d'erreurs.
-app.use(bodyParser({ jsonLimit: '10kb' }))
-app.use(respond())
-app.use(router.routes())
-app.use(router.allowedMethods())
-app.use(securityHeaders)
+// Le gestionnaire enveloppe tout le reste : il doit être enregistré en premier.
 app.use(errorHandler)
+app.use(securityHeaders)
 app.use(
     cors({
         origin: config.clientOrigin, // une seule origine, jamais '*'
@@ -25,5 +21,9 @@ app.use(
         exposeHeaders: ['Location', 'Retry-After'],
     }),
 )
+app.use(bodyParser({ jsonLimit: '10kb' }))
+app.use(respond())
+app.use(router.routes())
+app.use(router.allowedMethods())
 
 

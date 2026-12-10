@@ -21,14 +21,30 @@
 </template>
 
 <script setup>
+import { ref } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import ErrorBanner from '@/components/ErrorBanner.vue'
 import LoginForm from '@/components/form/LoginForm.vue'
+import { useSessionStore } from '@/stores/session.js'
 
-// À brancher
-const loading = false
-const problem = null
+const session = useSessionStore()
+const route = useRoute()
+const router = useRouter()
+const loading = ref(false)
+const problem = ref(null)
 
-function onSubmit(credentials) {
-  // À écrire : POST /tokens avec `credentials`
+async function onSubmit(credentials) {
+  loading.value = true
+  problem.value = null
+  try {
+    await session.login(credentials)
+    const redirect = route.query.redirect
+    const target = typeof redirect === 'string' && redirect.startsWith('/') && !redirect.startsWith('//') ? redirect : '/'
+    router.push(target)
+  } catch (error) {
+    problem.value = error.problem
+  } finally {
+    loading.value = false
+  }
 }
 </script>

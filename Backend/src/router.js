@@ -1,8 +1,10 @@
 import Router from '@koa/router'
 import { isDbConnected } from './db.js'
 import { registerAuthRoutes } from './modules/auth/auth.routes.js'
+import { registerBookingRoutes } from './modules/booking/booking.routes.js'
 import { HttpError } from './lib/http-error.js'
 import { registerCatalogRoutes } from './modules/catalog/catalog.routes.js'
+import { registerTicketRoutes } from './modules/payment/ticket.routes.js'
 
 
 
@@ -23,3 +25,5 @@ router.get('/health', (ctx) => {
 // Branchez ici les routes de vos modules.
 registerAuthRoutes(router)
 registerCatalogRoutes(router)
+registerBookingRoutes(router)
+registerTicketRoutes(router)

@@ -37,37 +37,58 @@
 </template>
 
 <script setup>
-import { reactive, ref } from 'vue'
+import { onMounted, reactive, ref } from 'vue'
 import EmptyState from '@/components/EmptyState.vue'
 import ErrorBanner from '@/components/ErrorBanner.vue'
 import EventCard from '@/components/EventCard.vue'
 import AppInput from '@/components/form/AppInput.vue'
 import AppSelect from '@/components/form/AppSelect.vue'
-import { demoEvents, demoMeta } from '@/demo/data.js'
+import { api } from '@/services/api.js'
 import { CATEGORIES } from '@/utils/categories.js'
 
-// À brancher : la liste, la pagination, le chargement et l'erreur (GET /events)
-const events = demoEvents
-const meta = demoMeta
-const loading = false
-const problem = null
+const events = ref([])
+const meta = ref({ page: 1, limit: 20, total: 0, totalPages: 1 })
+const loading = ref(true)
+const problem = ref(null)
 
 const categoryOptions = [{ value: null, label: 'Toutes les catégories' }, ...CATEGORIES]
 const filters = reactive({ city: '', category: null })
 const page = ref(1)
 
+async function load() {
+  loading.value = true
+  problem.value = null
+  const params = new URLSearchParams({ page: String(page.value), limit: '20' })
+  if (filters.city.trim()) params.set('city', filters.city.trim())
+  if (filters.category) params.set('category', filters.category)
+  try {
+    const body = await api(`/events?${params}`, { auth: false })
+    events.value = body.data
+    meta.value = { ...body.meta, totalPages: Math.max(body.meta.totalPages, 1) }
+  } catch (error) {
+    problem.value = error.problem
+    events.value = []
+  } finally {
+    loading.value = false
+  }
+}
+
 function onFilter() {
-  // À écrire
+  page.value = 1
+  load()
 }
 
 function onReset() {
   Object.assign(filters, { city: '', category: null })
-  // À écrire
+  page.value = 1
+  load()
 }
 
 function onPageChange() {
-  // À écrire
+  load()
 }
+
+onMounted(load)
 </script>
 
 <style scoped>

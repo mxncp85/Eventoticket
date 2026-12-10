@@ -27,11 +27,20 @@
 </template>
 
 <script setup>
+import { onMounted, ref } from 'vue'
 import EventCard from '@/components/EventCard.vue'
-import { demoEvents } from '@/demo/data.js'
+import { api } from '@/services/api.js'
 
-// À brancher : les prochains événements (GET /events)
-const events = demoEvents
+const events = ref([])
+
+onMounted(async () => {
+  try {
+    const body = await api('/events?limit=3', { auth: false })
+    events.value = body.data
+  } catch {
+    events.value = []
+  }
+})
 </script>
 
 <style scoped lang="scss">

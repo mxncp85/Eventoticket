@@ -9,12 +9,20 @@
 </template>
 
 <script setup>
+import { computed, onMounted } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import AppHeader from '@/components/AppHeader.vue'
+import { useSessionStore } from '@/stores/session.js'
 
-// À brancher : l'utilisateur connecté (null pour un visiteur)
-const user = null
+const session = useSessionStore()
+const user = computed(() => session.user)
+const route = useRoute()
+const router = useRouter()
 
-function onLogout() {
-  // À écrire : DELETE /tokens, puis effacer les données du compte
+onMounted(() => session.restore())
+
+async function onLogout() {
+  await session.logout()
+  if (['booking', 'tickets', 'ticket'].includes(route.name)) router.push('/')
 }
 </script>

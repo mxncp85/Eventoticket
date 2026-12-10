@@ -5,7 +5,11 @@
 
       <error-banner :problem="problem" />
 
-      <div class="row q-col-gutter-lg reverse-wrap">
+      <div v-if="pageLoading && !booking" class="row justify-center q-pa-xl">
+        <q-spinner color="primary" size="48px" />
+      </div>
+
+      <div v-else-if="booking" class="row q-col-gutter-lg reverse-wrap">
         <div class="col-12 col-md-8">
           <template v-if="booking.status === 'pending'">
             <q-banner class="timer-banner q-mb-md">
@@ -19,7 +23,7 @@
               Paiement refusé. Vos places restent réservées : vous pouvez réessayer.
             </q-banner>
 
-            <payment-form :amount-in-cents="booking.totalInCents" :loading="loading" @submit="onPay" />
+            <payment-form :amount-in-cents="booking.totalInCents" :loading="paying" @submit="onPay" />
           </template>
 
           <q-card v-else flat bordered>
@@ -51,7 +55,15 @@
             </q-card-section>
 
             <q-card-actions v-if="booking.status === 'pending'" class="q-px-lg q-pb-lg">
-              <q-btn flat no-caps color="negative" class="full-width" label="Abandonner la réservation" @click="onRelease" />
+              <q-btn
+                flat
+                no-caps
+                color="negative"
+                class="full-width"
+                label="Abandonner la réservation"
+                :loading="releasing"
+                @click="onRelease"
+              />
             </q-card-actions>
           </q-card>
         </div>
@@ -61,18 +73,26 @@
 </template>
 
 <script setup>
+import { ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import CountdownTimer from '@/components/CountdownTimer.vue'
 import EmptyState from '@/components/EmptyState.vue'
 import ErrorBanner from '@/components/ErrorBanner.vue'
 import PaymentForm from '@/components/form/PaymentForm.vue'
-import { demoBooking } from '@/demo/data.js'
+import { api } from '@/services/api.js'
+import { useSessionStore } from '@/stores/session.js'
 import { formatAddress, formatPeriod, formatPrice } from '@/utils/format.js'
 
-// À brancher : la réservation (GET /bookings/:id)
-const booking = demoBooking
-const paymentRefused = false
-const loading = false
-const problem = null
+const route = useRoute()
+const router = useRouter()
+const session = useSessionStore()
+
+const booking = ref(null)
+const paymentRefused = ref(false)
+const pageLoading = ref(false)
+const paying = ref(false)
+const releasing = ref(false)
+const problem = ref(null)
 
 const states = {
   paid: { icon: 'check_circle', message: 'Paiement accepté, vos billets sont prêts.', action: 'Voir mes billets' },
@@ -80,17 +100,59 @@ const states = {
   expired: { icon: 'timer_off', message: 'Délai dépassé, les places ont été rendues.', action: "Revoir l'événement" },
 }
 
-function onPay(payment) {
-  // À écrire : POST /bookings/:id/payments avec `payment`
+async function load() {
+  if (!session.isAuthenticated) {
+    router.push({ name: 'login', query: { redirect: route.fullPath } })
+    return
+  }
+  pageLoading.value = true
+  problem.value = null
+  try {
+    booking.value = await api(`/bookings/${route.params.id}`)
+  } catch (error) {
+    if (error.status === 401) {
+      router.push({ name: 'login', query: { redirect: route.fullPath } })
+      return
+    }
+    problem.value = error.problem
+  } finally {
+    pageLoading.value = false
+  }
 }
 
-function onRelease() {
-  // À écrire : DELETE /bookings/:id
+async function onPay(payment) {
+  paying.value = true
+  paymentRefused.value = false
+  problem.value = null
+  try {
+    booking.value = await api(`/bookings/${route.params.id}/payments`, { method: 'POST', body: payment })
+  } catch (error) {
+    if (error.status === 402) paymentRefused.value = true
+    else problem.value = error.problem
+    if (error.status === 409) await load()
+  } finally {
+    paying.value = false
+  }
 }
 
-function onExpired() {
-  // À écrire
+async function onRelease() {
+  releasing.value = true
+  problem.value = null
+  try {
+    booking.value = await api(`/bookings/${route.params.id}`, { method: 'DELETE' })
+  } catch (error) {
+    problem.value = error.problem
+    if (error.status === 409) await load()
+  } finally {
+    releasing.value = false
+  }
 }
+
+async function onExpired() {
+  await load()
+}
+
+watch(() => route.params.id, load, { immediate: true })
 </script>
 
 <style scoped lang="scss">

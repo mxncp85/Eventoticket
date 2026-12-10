@@ -21,14 +21,27 @@
 </template>
 
 <script setup>
+import { ref } from 'vue'
+import { useRouter } from 'vue-router'
 import ErrorBanner from '@/components/ErrorBanner.vue'
 import RegisterForm from '@/components/form/RegisterForm.vue'
+import { useSessionStore } from '@/stores/session.js'
 
-// À brancher
-const loading = false
-const problem = null
+const session = useSessionStore()
+const router = useRouter()
+const loading = ref(false)
+const problem = ref(null)
 
-function onSubmit(account) {
-  // À écrire : POST /users avec `account`
+async function onSubmit(account) {
+  loading.value = true
+  problem.value = null
+  try {
+    await session.register(account)
+    router.push('/events')
+  } catch (error) {
+    problem.value = error.problem
+  } finally {
+    loading.value = false
+  }
 }
 </script>
