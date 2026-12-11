@@ -65,6 +65,7 @@
                 dense
                 color="primary"
                 label="Publier"
+                :loading="publishingId === event.id"
                 @click="onPublish(event)"
               />
               <q-btn v-else flat round dense icon="visibility" aria-label="Voir la page publique" :to="`/events/${event.id}`" />
@@ -83,30 +84,62 @@
 
 <script setup>
 import { computed, ref } from 'vue'
+import { useRouter } from 'vue-router'
 import EmptyState from '@/components/EmptyState.vue'
 import ErrorBanner from '@/components/ErrorBanner.vue'
 import StatCard from '@/components/StatCard.vue'
-import { demoMeta, demoOrganizerEvents } from '@/demo/data.js'
+import { api } from '@/services/api.js'
 import { formatDateTime, formatPrice } from '@/utils/format.js'
 
-// À brancher : mes événements (GET /users/me/events)
-const events = demoOrganizerEvents
-const meta = demoMeta
-const loading = false
-const problem = null
-
-const totalCapacity = computed(() => events.reduce((total, event) => total + event.capacity, 0))
-const takenSeats = computed(() =>
-  events.reduce((total, event) => total + event.capacity - event.availableSeats, 0),
-)
-
+const router = useRouter()
+const events = ref([])
+const meta = ref({ page: 1, limit: 20, total: 0, totalPages: 1 })
+const loading = ref(true)
+const problem = ref(null)
+const publishingId = ref(null)
 const page = ref(1)
 
-function onPublish(event) {
-  // À écrire : PATCH /events/:id avec { status: 'published' }
+const totalCapacity = computed(() => events.value.reduce((total, event) => total + event.capacity, 0))
+const takenSeats = computed(() =>
+  events.value.reduce((total, event) => total + event.capacity - event.availableSeats, 0),
+)
+
+async function load() {
+  loading.value = true
+  problem.value = null
+  try {
+    const body = await api(`/users/me/events?page=${page.value}`)
+    events.value = body.data
+    meta.value = { ...body.meta, totalPages: Math.max(body.meta.totalPages, 1) }
+  } catch (error) {
+    if (error.status === 401) {
+      router.push({ name: 'login', query: { redirect: '/organizer/events' } })
+      return
+    }
+    problem.value = error.problem
+    events.value = []
+  } finally {
+    loading.value = false
+  }
+}
+
+async function onPublish(event) {
+  publishingId.value = event.id
+  problem.value = null
+  try {
+    const updated = await api(`/events/${event.id}`, { method: 'PATCH', body: { status: 'published' } })
+    const index = events.value.findIndex((item) => item.id === event.id)
+    if (index >= 0) events.value[index] = updated
+  } catch (error) {
+    problem.value = error.problem
+  } finally {
+    publishingId.value = null
+  }
 }
 
 function onPageChange() {
-  // À écrire
+  load()
 }
+
+load()
 </script>

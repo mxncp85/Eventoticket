@@ -82,6 +82,7 @@ export async function listMine(userId, query) {
 }
 
 export async function releaseBooking(userId, id) {
+    await expirePendingBookings()
     const booking = await BookingModel.findOneAndUpdate(
         { _id: id, userId, status: 'pending' },
         { $set: { status: 'released' } },

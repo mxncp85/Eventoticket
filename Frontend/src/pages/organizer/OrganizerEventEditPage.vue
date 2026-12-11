@@ -1,7 +1,7 @@
 <template>
   <q-page class="q-pa-lg">
     <div style="max-width: 820px">
-      <div class="row items-center justify-between q-mb-lg q-gutter-sm">
+      <div v-if="event" class="row items-center justify-between q-mb-lg q-gutter-sm">
         <h1 class="text-h3">{{ event.title }}</h1>
         <q-btn
           v-if="event.status === 'draft'"
@@ -16,17 +16,27 @@
         <q-btn v-else outline color="primary" icon="visibility" label="Voir la page publique" :to="`/events/${event.id}`" />
       </div>
 
-      <q-banner v-if="event.status === 'published'" class="published-banner q-mb-md">
+      <q-banner v-if="event?.status === 'published'" class="published-banner q-mb-md">
         <template #avatar><q-icon name="lock" color="primary" /></template>
         Événement publié : les dates, le lieu et l'adresse ne se modifient plus.
       </q-banner>
 
       <error-banner :problem="problem" />
 
-      <event-form :event="event" :locked="event.status === 'published'" :loading="loading" @submit="onSubmit" />
+      <div v-if="loading && !event" class="row justify-center q-pa-xl">
+        <q-spinner color="primary" size="48px" />
+      </div>
+
+      <event-form
+        v-else-if="event"
+        :event="event"
+        :locked="event.status === 'published'"
+        :loading="loading"
+        @submit="onSubmit"
+      />
 
       <!-- Bonus : l'image de l'événement -->
-      <q-card flat bordered class="q-mt-lg">
+      <q-card v-if="event" flat bordered class="q-mt-lg">
         <q-card-section class="q-pa-lg">
           <h2 class="text-h5 q-mb-md">Image</h2>
           <event-cover :image-url="event.imageUrl" :category="event.category" :title="event.title" style="max-width: 360px" />
@@ -43,33 +53,67 @@
 </template>
 
 <script setup>
-import { ref } from 'vue'
-import { useRoute } from 'vue-router'
+import { ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import ErrorBanner from '@/components/ErrorBanner.vue'
 import EventCover from '@/components/EventCover.vue'
 import EventForm from '@/components/form/EventForm.vue'
-import { demoOrganizerEvents } from '@/demo/data.js'
+import { api } from '@/services/api.js'
 
 const route = useRoute()
+const router = useRouter()
 
-// À brancher : l'événement, brouillon compris (GET /users/me/events/:id)
-const event = demoOrganizerEvents.find((item) => item.id === route.params.id) ?? demoOrganizerEvents[0]
-const loading = false
-const problem = null
-
+const event = ref(null)
+const loading = ref(true)
+const problem = ref(null)
 const image = ref(null)
 
-function onSubmit(changes) {
-  // À écrire : PATCH /events/:id avec `changes`
+async function load() {
+  loading.value = true
+  problem.value = null
+  try {
+    event.value = await api(`/users/me/events/${route.params.id}`)
+  } catch (error) {
+    if (error.status === 401) {
+      router.push({ name: 'login', query: { redirect: route.fullPath } })
+      return
+    }
+    problem.value = error.problem
+    event.value = null
+  } finally {
+    loading.value = false
+  }
 }
 
-function onPublish() {
-  // À écrire : PATCH /events/:id avec { status: 'published' }
+async function onSubmit(changes) {
+  loading.value = true
+  problem.value = null
+  try {
+    event.value = await api(`/events/${route.params.id}`, { method: 'PATCH', body: changes })
+  } catch (error) {
+    problem.value = error.problem
+  } finally {
+    loading.value = false
+  }
+}
+
+async function onPublish() {
+  loading.value = true
+  problem.value = null
+  try {
+    event.value = await api(`/events/${route.params.id}`, { method: 'PATCH', body: { status: 'published' } })
+  } catch (error) {
+    problem.value = error.problem
+  } finally {
+    loading.value = false
+  }
 }
 
 function onUpload() {
   // Bonus : PUT /events/:id/image, en multipart/form-data, champ `image`
 }
+
+watch(() => route.params.id, load, { immediate: true })
 </script>
 
 <style scoped lang="scss">

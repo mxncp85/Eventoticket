@@ -5,7 +5,7 @@
         <q-btn flat round icon="menu" class="lt-md q-mr-sm" aria-label="Menu" @click="drawer = !drawer" />
         <div class="eyebrow">Espace organisateur</div>
         <q-space />
-        <account-menu :user="user" @logout="onLogout" />
+        <account-menu v-if="user" :user="user" @logout="onLogout" />
       </q-toolbar>
     </q-header>
 
@@ -16,7 +16,7 @@
         <q-card flat bordered class="q-my-md">
           <q-card-section>
             <div class="eyebrow">Organisation</div>
-            <div class="text-h6 text-ellipsis">{{ user.organizationName }}</div>
+            <div class="text-h6 text-ellipsis">{{ user?.organizationName }}</div>
           </q-card-section>
         </q-card>
 
@@ -49,18 +49,20 @@
 </template>
 
 <script setup>
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
+import { useRouter } from 'vue-router'
 import AccountMenu from '@/components/AccountMenu.vue'
 import AppLogo from '@/components/AppLogo.vue'
-import { demoOrganizer } from '@/demo/data.js'
+import { useSessionStore } from '@/stores/session.js'
 
-// À brancher : l'organisateur connecté
-const user = demoOrganizer
-
+const session = useSessionStore()
+const router = useRouter()
+const user = computed(() => session.user)
 const drawer = ref(false)
 
-function onLogout() {
-  // À écrire : DELETE /tokens, puis effacer les données du compte
+async function onLogout() {
+  await session.logout()
+  router.push('/')
 }
 </script>
 

@@ -7,6 +7,7 @@ import {
 } from 'vue-router'
 
 import routes from './routes.js'
+import { useSessionStore } from '@/stores/session.js'
 
 /*
  * If not building with SSR mode, you can
@@ -17,7 +18,7 @@ import routes from './routes.js'
  * with the Router instance.
  */
 
-export default defineRouter((/* { store, ssrContext } */) => {
+export default defineRouter(({ store }) => {
   const createHistory = import.meta.env.QUASAR_SERVER
     ? createMemoryHistory
     : (import.meta.env.QUASAR_VUE_ROUTER_MODE === 'history' ? createWebHistory : createWebHashHistory)
@@ -30,6 +31,20 @@ export default defineRouter((/* { store, ssrContext } */) => {
     // quasar.conf.js -> build -> vueRouterMode
     // quasar.conf.js -> build -> publicPath
     history: createHistory(import.meta.env.QUASAR_VUE_ROUTER_BASE)
+  })
+
+  Router.beforeEach(async (to) => {
+    const organizerArea = to.path.startsWith('/organizer')
+    const ownerArea = ['booking', 'tickets', 'ticket'].includes(to.name)
+    if (!organizerArea && !ownerArea) return true
+
+    const session = useSessionStore(store)
+    if (!session.user && session.isAuthenticated) await session.restore()
+    if (!session.isAuthenticated) {
+      return { name: 'login', query: { redirect: to.fullPath } }
+    }
+    if (organizerArea && session.user?.role !== 'organizer') return { name: 'home' }
+    return true
   })
 
   return Router

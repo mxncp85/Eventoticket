@@ -67,7 +67,10 @@ export async function getMine(auth, id) {
 export async function updateEvent(auth, id, patch) {
     const event = await getMine(auth, id)
     const now = new Date()
-    if (event.endsAt <= now) throw new HttpError(409, 'Cet événement est passé.')
+    // Un brouillon reste modifiable : la date de début n'est jugée qu'à la publication.
+    if (event.status === 'published' && event.endsAt <= now) {
+        throw new HttpError(409, 'Cet événement est passé.')
+    }
 
     const { status, ...fields } = patch
     const published = event.status === 'published'

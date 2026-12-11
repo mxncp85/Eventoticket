@@ -1,5 +1,5 @@
 // Les chemins sont ceux du cahier des charges (section 7.4).
-// L'accès attendu est indiqué en commentaire : les gardes de navigation sont à écrire.
+// L'accès attendu est indiqué en commentaire. Les gardes sont dans index.js.
 const routes = [
   {
     path: '/',

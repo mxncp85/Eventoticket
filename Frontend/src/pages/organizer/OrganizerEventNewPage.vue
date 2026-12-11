@@ -12,14 +12,26 @@
 </template>
 
 <script setup>
+import { ref } from 'vue'
+import { useRouter } from 'vue-router'
 import ErrorBanner from '@/components/ErrorBanner.vue'
 import EventForm from '@/components/form/EventForm.vue'
+import { api } from '@/services/api.js'
 
-// À brancher
-const loading = false
-const problem = null
+const router = useRouter()
+const loading = ref(false)
+const problem = ref(null)
 
-function onSubmit(event) {
-  // À écrire : POST /events avec `event`
+async function onSubmit(event) {
+  loading.value = true
+  problem.value = null
+  try {
+    const created = await api('/events', { method: 'POST', body: event })
+    router.push({ name: 'organizer-event-edit', params: { id: created.id } })
+  } catch (error) {
+    problem.value = error.problem
+  } finally {
+    loading.value = false
+  }
 }
 </script>
