@@ -1,7 +1,7 @@
 import { validate } from '../../middlewares/validate.js'
 import { authenticate } from './auth.middleware.js'
 import { getMe, login, logout, refreshAccessToken, register } from './auth.controller.js'
-import { loginSchema, registerSchema } from './auth.schema.js'
+import { loginSchema, registerSchema } from './auth.schemas.js'
 
 export function registerAuthRoutes(router) {
     router.post('/users', validate(registerSchema), register)
